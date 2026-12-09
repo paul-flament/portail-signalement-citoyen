@@ -629,7 +629,11 @@ img{display:block; max-width:100%}
 .chip button:hover{background:rgba(27,94,140,.16); opacity:1}
 
 /* Tableau */
-.tablewrap{background:var(--paper); border:1px solid var(--line); border-radius:var(--r-m); overflow-x:auto}
+/* position:relative : les textes réservés aux lecteurs d'écran
+   (légende, libellés) sont positionnés en absolu. Sans cela, ils
+   échappent au défilement du tableau et élargissent toute la page
+   sur téléphone, où la fiche s'ouvrait alors hors de l'écran. */
+.tablewrap{position:relative; background:var(--paper); border:1px solid var(--line); border-radius:var(--r-m); overflow-x:auto}
 .tablewrap .tbl{min-width:760px}
 
 /* Repli lorsque la cartographie ne peut pas être chargée */
