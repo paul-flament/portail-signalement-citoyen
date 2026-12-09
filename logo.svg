@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Logo générique de commune">
+  <path d="M32 3C20.1 3 10.5 12.4 10.5 24.1 10.5 40.3 32 61 32 61s21.5-20.7 21.5-36.9C53.5 12.4 43.9 3 32 3Z" fill="#1b5e8c"/>
+  <g fill="#fff">
+    <path d="M19.5 22.5 32 14.5l12.5 8Z"/>
+    <rect x="19.5" y="23.8" width="25" height="2.6" rx=".6"/>
+    <rect x="22.4" y="28" width="3.2" height="8.6" rx=".4"/>
+    <rect x="30.4" y="28" width="3.2" height="8.6" rx=".4"/>
+    <rect x="38.4" y="28" width="3.2" height="8.6" rx=".4"/>
+    <rect x="18.5" y="38" width="27" height="3" rx=".6"/>
+  </g>
+  <circle cx="32" cy="19.6" r="1.5" fill="#d99b15"/>
+</svg>

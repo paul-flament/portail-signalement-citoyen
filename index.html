@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Signalement citoyen — Commune-Exemple</title>
+<meta name="description" content="Service de signalement des problèmes de voirie, éclairage et propreté — Commune-Exemple.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" defer></script>
+<link rel="stylesheet" href="app.css">
+<!-- Identité de la collectivité. config.local.js est facultatif et
+     exclu du dépôt : s'il est absent, le navigateur signale un fichier
+     introuvable dans la console, sans conséquence. -->
+<script src="config.js"></script>
+<script src="config.local.js"></script>
+</head>
+<body>
+
+<!-- ══════════════ Sprite d'icônes (SVG inline, aucune dépendance externe) ══════════════ -->
+<svg aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
+<defs>
+  <symbol id="i-road" viewBox="0 0 24 24"><path d="M4 21 7 3M20 21 17 3M12 4v2M12 11v2M12 18v2"/></symbol>
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M12 5.5a4.8 4.8 0 0 0-2.8 8.7V16h5.6v-1.8A4.8 4.8 0 0 0 12 5.5Z"/><path d="M10.2 19h3.6"/><path d="M12 1.4v1.7M4.9 4.9l1.2 1.2M19.1 4.9l-1.2 1.2M1.6 12h1.7M20.7 12h1.7"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5"/></symbol>
+  <symbol id="i-tree" viewBox="0 0 24 24"><path d="M20.5 3C9.5 4.2 4 10.2 4 18.6c0 .9.1 1.7.3 2.4 9.7-.5 16.2-7 16.2-18Z"/><path d="M4.6 20.4 13.8 11.2"/></symbol>
+  <symbol id="i-bench" viewBox="0 0 24 24"><path d="M2.5 7.5h19"/><path d="M2.5 13.5h19"/><path d="M5.5 7.5v6M18.5 7.5v6"/><path d="M5 13.5 4 20M19 13.5l1 6"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.2 9a3 3 0 0 1 5.6 1.3c0 2-2.8 2.5-2.8 4M12 17.5h.01"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M3 8h3.5L8 5.5h8L17.5 8H21v12H3V8Z"/><circle cx="12" cy="13.5" r="3.5"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 22s7-6.3 7-12a7 7 0 1 0-14 0c0 5.7 7 12 7 12Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12.5 5.2 5.2L20 7"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6.8V12l3.4 2"/></symbol>
+  <symbol id="i-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 4-8 8 8 8"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m4 9 8 8 8-8"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7.5 10.5 12 15l4.5-4.5M4 20h16"/></symbol>
+  <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 9V3h10v6M7 19H4V9h16v10h-3M7 14h10v7H7v-7Z"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1V10Z"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6ZM9 3v15M15 6v15"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></symbol>
+  <symbol id="i-building" viewBox="0 0 24 24"><path d="M4 21V5l8-3 8 3v16M4 21h16M9 9h.01M15 9h.01M9 13h.01M15 13h.01M10 21v-4h4v4"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3ZM12 10v4M12 17.5h.01"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 4H5v16h5M16 8l4 4-4 4M20 12H9"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-.6 4M20 4v7h-7"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><path d="M3 6h18v12H3zM3 7l9 6 9-6"/></symbol>
+</defs>
+</svg>
+
+<a class="skip-link" href="#main">Aller au contenu principal</a>
+
+<!-- Annonces pour lecteurs d'écran -->
+<p id="live" class="sr-only" role="status" aria-live="polite"></p>
+
+<!-- ══════════════ Sélecteur de vue (démo) ══════════════ -->
+<div class="demo-bar" role="region" aria-label="Sélecteur de vue de démonstration">
+  <span class="demo-bar__tag">Prototype</span>
+  <button type="button" class="demo-reset" id="demoReset"
+    title="Efface les modifications et recharge le jeu de démonstration d'origine">
+    <svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>Réinitialiser la démo
+  </button>
+  <div class="seg" role="tablist" aria-label="Choisir l'interface">
+    <button role="tab" id="tab-citizen" aria-controls="app-citizen" aria-selected="true" data-mode="citizen">
+      <svg class="ic" aria-hidden="true"><use href="#i-user"/></svg>Espace habitant
+    </button>
+    <button role="tab" id="tab-agent" aria-controls="app-agent" aria-selected="false" data-mode="agent">
+      <svg class="ic" aria-hidden="true"><use href="#i-building"/></svg>Espace agent
+    </button>
+  </div>
+</div>
+
+<main id="main">
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!--                     ESPACE HABITANT                        -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div id="app-citizen" role="tabpanel" aria-labelledby="tab-citizen" class="stage">
+ <div class="phone">
+
+  <header class="c-head">
+    <button class="c-head__back" id="cBack" hidden aria-label="Revenir à l'écran précédent">
+      <svg class="ic" aria-hidden="true"><use href="#i-left"/></svg>
+    </button>
+    <img src="logo.svg" alt="" class="c-head__logo" width="40" height="40" data-site-logo>
+    <div class="c-head__txt">
+      <p class="c-head__eyebrow" data-site="name">Commune-Exemple</p>
+      <h1 class="c-head__title" id="cTitle">Signalement citoyen</h1>
+    </div>
+  </header>
+
+  <div class="c-body" id="cBody">
+
+    <!-- ───── Accueil ───── -->
+    <section class="screen is-on" id="s-home" aria-label="Accueil">
+      <div class="banner">
+        <div class="banner__art" aria-hidden="true"></div>
+        <div class="banner__in">
+          <h2>Un problème sur la voie publique&nbsp;?</h2>
+          <p>Signalez-le en moins d'une minute. Les services techniques sont alertés directement.</p>
+          <button class="btn btn--accent btn--block" data-go="cat">
+            <svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg>
+            Faire un signalement
+          </button>
+        </div>
+      </div>
+
+      <h3 class="eyebrow">Activité de la commune</h3>
+      <dl class="kpis">
+        <div class="kpi"><dt>Signalements</dt><dd id="kTotal">—</dd></div>
+        <div class="kpi"><dt>En cours</dt><dd id="kOpen">—</dd></div>
+        <div class="kpi"><dt>Résolus</dt><dd id="kDone">—</dd></div>
+      </dl>
+
+      <div class="row-between">
+        <h3 class="eyebrow">Derniers signalements</h3>
+        <button class="lnk" data-go="map">Voir la carte<svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button>
+      </div>
+      <ul class="feed" id="cFeed"></ul>
+
+      <div class="track-cta">
+        <h3 class="eyebrow">Déjà signalé&nbsp;?</h3>
+        <p>Suivez l'avancement avec la référence reçue lors de votre dépôt.</p>
+        <button class="btn btn--ghost btn--block" data-go="track">
+          <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+          Suivre mon signalement
+        </button>
+      </div>
+
+      <p class="legal">
+        Service expérimental <span data-site="ofOrg">de Commune-Exemple</span>. Les signalements sont traités
+        du lundi au vendredi. En cas d'urgence ou de danger immédiat, composez le 17.
+      </p>
+    </section>
+
+    <!-- ───── Suivi d'un signalement ───── -->
+    <section class="screen" id="s-track" aria-label="Suivi d'un signalement" hidden>
+      <h2 class="step-h">Suivre mon signalement</h2>
+      <p class="step-p">Saisissez la référence figurant sur votre accusé de réception.</p>
+
+      <form id="tForm" novalidate>
+        <div class="fld">
+          <label class="fld__lbl" for="tRef">Référence</label>
+          <p class="fld__hint" id="h-ref">Au format SIG-2026-0000.</p>
+          <input type="text" id="tRef" aria-describedby="h-ref" placeholder="SIG-2026-1042"
+            autocomplete="off" spellcheck="false">
+          <p class="err" id="tErr" hidden></p>
+        </div>
+        <button type="submit" class="btn btn--accent btn--block">Rechercher</button>
+      </form>
+
+      <div id="tResult" hidden></div>
+    </section>
+
+    <!-- ───── Catégorie ───── -->
+    <section class="screen" id="s-cat" aria-label="Choix de la catégorie" hidden>
+      <h2 class="step-h">Quel type de problème&nbsp;?</h2>
+      <p class="step-p">Choisissez la catégorie la plus proche. Vous pourrez préciser à l'étape suivante.</p>
+      <ul class="cats" id="cCats"></ul>
+    </section>
+
+    <!-- ───── Formulaire ───── -->
+    <section class="screen" id="s-form" aria-label="Détail du signalement" hidden>
+      <p class="crumb" id="fCrumb"></p>
+      <form id="cForm" novalidate>
+
+        <fieldset class="fld">
+          <legend class="fld__lbl">Photo du problème</legend>
+          <p class="fld__hint" id="h-photo">Facultatif, mais une photo accélère beaucoup le traitement.</p>
+          <input type="file" accept="image/*" capture="environment" id="fPhoto" class="sr-only" aria-describedby="h-photo">
+          <label for="fPhoto" class="drop" id="fDrop">
+            <svg class="drop__ic" aria-hidden="true"><use href="#i-camera"/></svg>
+            <span class="drop__t">Ajouter une photo</span>
+            <span class="drop__s">Appareil photo ou galerie</span>
+          </label>
+        </fieldset>
+
+        <div class="fld">
+          <label class="fld__lbl" for="fDesc">Description</label>
+          <p class="fld__hint" id="h-desc">Précisez ce que vous avez constaté et, si possible, un repère proche.</p>
+          <textarea id="fDesc" rows="4" aria-describedby="h-desc"
+            placeholder="Exemple&nbsp;: nid-de-poule d'environ 40 cm devant le numéro 12, dangereux pour les deux-roues."></textarea>
+        </div>
+
+        <div class="fld">
+          <span class="fld__lbl" id="l-loc">Localisation</span>
+          <p class="fld__hint" id="h-loc">Cherchez une adresse, ou déplacez directement le repère sur la carte.</p>
+
+          <div class="addr">
+            <label for="fAddr" class="sr-only">Rechercher une adresse</label>
+            <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+            <input type="text" id="fAddr" autocomplete="off" spellcheck="false"
+              placeholder="Numéro et nom de la rue"
+              role="combobox" aria-expanded="false" aria-controls="fAddrList" aria-autocomplete="list">
+            <button type="button" class="icbtn addr__x" id="fAddrClear" hidden aria-label="Effacer la recherche">
+              <svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>
+            </button>
+          </div>
+          <ul class="addrlist" id="fAddrList" role="listbox" aria-label="Adresses proposées" hidden></ul>
+
+          <div class="mapbox" id="fMap" role="application" aria-labelledby="l-loc" aria-describedby="h-loc"></div>
+          <p class="coord" id="fCoord" aria-live="polite"></p>
+
+          <div class="dupwarn" id="fDup" hidden role="status"></div>
+        </div>
+
+        <fieldset class="fld">
+          <legend class="fld__lbl">Danger immédiat</legend>
+          <p class="fld__hint" id="h-dgr">Le problème présente-t-il un danger immédiat pour les passants&nbsp;?</p>
+          <div class="yesno" role="radiogroup" aria-describedby="h-dgr" aria-label="Danger immédiat">
+            <label><input type="radio" name="dgr" value="non" checked><span>Non</span></label>
+            <label><input type="radio" name="dgr" value="oui"><span>Oui</span></label>
+          </div>
+          <p class="alert" id="fDgrWarn" hidden role="alert">
+            <svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>
+            <span>En cas de danger immédiat pour les personnes, n'attendez pas notre réponse&nbsp;:
+            composez le <strong>17</strong>. Ce formulaire n'est pas un canal d'urgence.</span>
+          </p>
+        </fieldset>
+
+        <div class="fld">
+          <label class="fld__lbl" for="fMail">Votre adresse électronique</label>
+          <p class="fld__hint" id="h-mail">Facultatif. Uniquement pour vous informer de l'avancement. Jamais communiqué à des tiers.</p>
+          <input type="email" id="fMail" autocomplete="email" aria-describedby="h-mail" placeholder="prenom.nom@exemple.fr">
+          <p class="err" id="fMailErr" hidden></p>
+        </div>
+
+        <button type="submit" class="btn btn--accent btn--block">Envoyer le signalement</button>
+        <p class="legal legal--tight">
+          En envoyant ce formulaire, vous acceptez que la commune traite ces données
+          pour la seule gestion de votre signalement. Conservation&nbsp;: 24&nbsp;mois.
+        </p>
+      </form>
+    </section>
+
+    <!-- ───── Confirmation ───── -->
+    <section class="screen" id="s-done" aria-label="Confirmation" hidden>
+      <div class="done">
+        <div class="done__mark" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></div>
+        <h2 id="dHead">Signalement enregistré</h2>
+        <p id="dIntro">Les services techniques en ont été informés. Conservez cette référence pour tout échange avec la mairie.</p>
+        <p class="dconf" id="dConfirmed" hidden>Votre confirmation a été ajoutée à un signalement déjà ouvert&nbsp;: aucun dossier supplémentaire n'a été créé.</p>
+        <p class="ref"><span>Référence</span><strong id="dRef">—</strong></p>
+        <p class="dmailsent" id="dMailSent" hidden></p>
+        <div class="done__next">
+          <h3 class="eyebrow">Et maintenant&nbsp;?</h3>
+          <ol class="steps">
+            <li><strong>Sous 48&nbsp;h</strong> — un agent qualifie le signalement</li>
+            <li><strong>Prise en charge</strong> — affectation au service compétent</li>
+            <li><strong>Résolution</strong> — vous êtes informé par courriel si vous avez indiqué votre adresse</li>
+          </ol>
+        </div>
+        <button class="btn btn--primary btn--block" data-go="home">Retour à l'accueil</button>
+        <button class="btn btn--ghost btn--block" data-go="map">Voir sur la carte</button>
+      </div>
+    </section>
+
+    <!-- ───── Carte publique ───── -->
+    <section class="screen screen--full" id="s-map" aria-label="Carte des signalements" hidden>
+      <div class="maplegend">
+        <span><i class="sw sw--new" aria-hidden="true"></i>Nouveau</span>
+        <span><i class="sw sw--prog" aria-hidden="true"></i>En cours</span>
+        <span><i class="sw sw--done" aria-hidden="true"></i>Résolu</span>
+      </div>
+      <div class="mapfull" id="cMap" role="application" aria-label="Carte interactive des signalements de la commune"></div>
+    </section>
+
+  </div>
+
+  <nav class="c-tabs" aria-label="Navigation principale">
+    <button data-go="home" class="is-on" aria-current="page">
+      <svg class="ic" aria-hidden="true"><use href="#i-home"/></svg><span>Accueil</span>
+    </button>
+    <button data-go="cat">
+      <svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg><span>Signaler</span>
+    </button>
+    <button data-go="map">
+      <svg class="ic" aria-hidden="true"><use href="#i-map"/></svg><span>Carte</span>
+    </button>
+    <button data-go="track">
+      <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span>Suivi</span>
+    </button>
+  </nav>
+
+ </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!--                      ESPACE AGENT                          -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div id="app-agent" role="tabpanel" aria-labelledby="tab-agent" class="admin" hidden>
+
+  <header class="a-top">
+    <button class="icbtn a-menu" id="aMenu" aria-label="Ouvrir le menu" aria-controls="aSide" aria-expanded="false">
+      <svg class="ic" aria-hidden="true"><use href="#i-list"/></svg>
+    </button>
+    <img src="logo.svg" alt="Commune-Exemple" class="a-top__logo" width="38" height="38" data-site-logo>
+    <div class="a-top__id">
+      <p class="a-top__app">Portail de signalement</p>
+      <p class="a-top__sub">Direction des services techniques</p>
+    </div>
+    <div class="a-top__sp"></div>
+    <div class="a-top__user">
+      <span class="avatar" aria-hidden="true">MA</span>
+      <span class="a-top__who">
+        <strong>M. Arnaud</strong>
+        <label for="roleSel" class="sr-only">Profil utilisateur (démonstration)</label>
+        <select id="roleSel" class="rolesel">
+          <option value="agent">Agent · Voirie</option>
+          <option value="chef">Responsable de service</option>
+        </select>
+      </span>
+    </div>
+    <button class="icbtn" aria-label="Se déconnecter"><svg class="ic" aria-hidden="true"><use href="#i-logout"/></svg></button>
+  </header>
+
+  <div class="a-shell">
+
+    <nav class="a-side" id="aSide" aria-label="Sections">
+      <p class="a-side__h" id="nav-h">Navigation</p>
+      <ul aria-labelledby="nav-h">
+        <li><button class="is-on" data-av="board"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg>Tableau de bord</button></li>
+        <li><button data-av="list"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg>Signalements<span class="pill" id="navCount">0</span></button></li>
+        <li><button data-av="map"><svg class="ic" aria-hidden="true"><use href="#i-map"/></svg>Cartographie</button></li>
+      </ul>
+
+      <!-- Panneau du tableau de bord : des commandes qui agissent
+           sur place, au lieu de filtres qui renverraient ailleurs. -->
+      <div id="sideBoard">
+        <p class="a-side__h" id="per-h">Période d'analyse</p>
+        <ul class="facets" aria-labelledby="per-h" id="aPeriod"></ul>
+
+        <p class="a-side__h" id="jmp-h">Accès rapides</p>
+        <ul class="jumps" aria-labelledby="jmp-h" id="aJumps"></ul>
+      </div>
+
+      <!-- Panneau des filtres : Signalements et Cartographie -->
+      <div id="sideFilters" hidden>
+        <p class="a-side__h" id="fil-h">Filtrer par statut</p>
+        <ul class="facets" aria-labelledby="fil-h" id="aFacets"></ul>
+        <button type="button" class="lnk lnk--all" id="aAllSt">Tout cocher</button>
+        <p class="a-side__h a-side__h--tight" id="rst-h">Restreindre à</p>
+        <ul class="facets" aria-labelledby="rst-h" id="aAgeFacets"></ul>
+
+        <p class="a-side__h" id="cat-h">Filtrer par catégorie</p>
+        <ul class="facets" aria-labelledby="cat-h" id="aCatFacets"></ul>
+        <button type="button" class="lnk lnk--all" id="aAllCat">Tout cocher</button>
+
+        <p class="a-side__h" id="ag-h">Filtrer par agent</p>
+        <ul class="facets" aria-labelledby="ag-h" id="aAgentFacets"></ul>
+      </div>
+
+      <div class="a-side__foot">
+        <p class="a-side__h">Exporter</p>
+        <button class="btn btn--sm btn--ghost btn--block" id="xCsv">
+          <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>Export CSV
+        </button>
+        <button class="btn btn--sm btn--ghost btn--block" id="xPdf">
+          <svg class="ic" aria-hidden="true"><use href="#i-print"/></svg>Rapport PDF
+        </button>
+      </div>
+    </nav>
+
+    <div class="a-main">
+
+      <!-- ───── Tableau de bord ───── -->
+      <section class="aview is-on" id="v-board" aria-label="Tableau de bord">
+        <div class="a-h">
+          <div><h2>Tableau de bord</h2><p class="a-h__p">Vue d'ensemble de l'activité de signalement</p></div>
+          <p class="stamp" id="stamp"></p>
+        </div>
+
+        <div class="tiles" id="aTiles"></div>
+
+        <div class="cards2">
+          <article class="card">
+            <h3 class="card__h">Répartition par catégorie <span class="card__s" id="barsSub"></span></h3>
+            <div class="card__b"><ul class="bars" id="aBars"></ul></div>
+          </article>
+          <article class="card">
+            <h3 class="card__h">Délai de traitement <span class="card__s" id="delaySub"></span></h3>
+            <div class="card__b">
+              <ul class="delays" id="aDelays"></ul>
+              <p class="note">Délai calculé entre la date de dépôt et le passage au statut «&nbsp;Résolu&nbsp;».</p>
+            </div>
+          </article>
+        </div>
+
+        <article class="card" id="cLoad" hidden>
+          <h3 class="card__h">Charge de l'équipe
+            <span class="card__s">dossiers ouverts, à l'instant T</span></h3>
+          <div class="card__b">
+            <ul class="load" id="aLoad"></ul>
+            <p class="note">Répartition de la charge pour l'affectation du travail.
+              Volontairement sans indicateur de rapidité ni de volume traité par agent&nbsp;:
+              un suivi individuel de la performance relève d'un dispositif de contrôle,
+              soumis à proportionnalité, consultation des représentants du personnel
+              et information des agents.</p>
+          </div>
+        </article>
+
+        <article class="card">
+          <h3 class="card__h">Signalements récents nécessitant une action</h3>
+          <div class="card__b card__b--flush"><div id="aUrgent"></div></div>
+        </article>
+      </section>
+
+      <!-- ───── Liste ───── -->
+      <section class="aview" id="v-list" aria-label="Liste des signalements" hidden>
+        <div class="a-h">
+          <div><h2>Signalements</h2><p class="a-h__p" id="aCountTxt"></p></div>
+          <div class="a-h__act">
+            <div class="search">
+              <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+              <label for="aSearch" class="sr-only">Rechercher un signalement</label>
+              <input type="search" id="aSearch" placeholder="Référence, rue, description…">
+            </div>
+          </div>
+        </div>
+        <div class="chips" id="aChips" aria-live="polite"></div>
+        <div class="tablewrap">
+          <table class="tbl">
+            <caption class="sr-only">Liste des signalements avec leur catégorie, localisation, date, statut et actions disponibles</caption>
+            <thead>
+              <tr>
+                <th scope="col"><button class="sortb" data-sort="id">Référence<svg class="ic" aria-hidden="true"><use href="#i-down"/></svg></button></th>
+                <th scope="col">Catégorie</th>
+                <th scope="col">Localisation</th>
+                <th scope="col"><button class="sortb" data-sort="date">Déposé le<svg class="ic" aria-hidden="true"><use href="#i-down"/></svg></button></th>
+                <th scope="col"><button class="sortb" data-sort="status">Statut<svg class="ic" aria-hidden="true"><use href="#i-down"/></svg></button></th>
+                <th scope="col"><button class="sortb" data-sort="prio">Priorité<svg class="ic" aria-hidden="true"><use href="#i-down"/></svg></button></th>
+                <th scope="col" class="cagent"><button class="sortb" data-sort="agent">Agent<svg class="ic" aria-hidden="true"><use href="#i-down"/></svg></button></th>
+                <th scope="col"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody id="aRows"></tbody>
+          </table>
+          <p class="empty" id="aEmpty" hidden>Aucun signalement ne correspond à ces critères.</p>
+        </div>
+      </section>
+
+      <!-- ───── Carte ───── -->
+      <section class="aview aview--flush" id="v-map" aria-label="Cartographie" hidden>
+        <div class="a-h a-h--pad">
+          <div>
+            <h2>Cartographie</h2>
+            <p class="a-h__p" id="aMapCount">Répartition géographique des signalements</p>
+          </div>
+          <div class="a-h__act">
+            <div class="search">
+              <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+              <label for="aSearchMap" class="sr-only">Rechercher un signalement sur la carte</label>
+              <input type="search" id="aSearchMap" placeholder="Référence, rue, description…">
+            </div>
+            <button class="btn btn--sm btn--ghost" id="aFit">
+              <svg class="ic" aria-hidden="true"><use href="#i-map"/></svg>Recadrer
+            </button>
+          </div>
+        </div>
+        <div class="mapbarre">
+          <div class="chips" id="aChipsMap" aria-live="polite"></div>
+          <div class="maplegend maplegend--inline">
+            <span><i class="sw sw--new" aria-hidden="true"></i>Nouveau</span>
+            <span><i class="sw sw--prog" aria-hidden="true"></i>En cours</span>
+            <span><i class="sw sw--done" aria-hidden="true"></i>Résolu</span>
+          </div>
+        </div>
+        <div class="amap" id="aMap" role="application" aria-label="Carte interactive des signalements"></div>
+      </section>
+
+    </div>
+
+    <!-- ───── Panneau de détail ───── -->
+    <div class="a-scrim" id="aScrim" hidden></div>
+
+    <aside class="a-drawer" id="aDrawer" hidden aria-label="Détail du signalement">
+      <div class="a-drawer__top">
+        <h2 id="dTitle">Détail</h2>
+        <button class="icbtn" id="dClose" aria-label="Fermer le panneau de détail">
+          <svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>
+        </button>
+      </div>
+      <div class="a-drawer__b" id="dBody"></div>
+    </aside>
+
+  </div>
+</div>
+
+</main>
+
+<!-- ══════════════ Écriture d'un message à l'usager ══════════════ -->
+<dialog id="mDlg" class="dlg dlg--mail" aria-labelledby="mTitle">
+  <form method="dialog" class="dlg__in">
+
+    <div class="dlg__top">
+      <h2 id="mTitle">Écrire à l'usager</h2>
+      <button type="submit" value="cancel" class="icbtn" aria-label="Fermer la fenêtre">
+        <svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>
+      </button>
+    </div>
+
+    <div class="dlg__b">
+      <dl class="mmeta">
+        <div><dt>Destinataire</dt><dd id="mTo">—</dd></div>
+        <div><dt>Objet</dt><dd id="mSubj">—</dd></div>
+      </dl>
+      <p class="mnote" id="mSubNote" hidden>Chacun reçoit un envoi individuel. Les habitants ayant confirmé
+        reçoivent le même message, avec une formule adaptée&nbsp;: ce n'est pas leur dépôt.</p>
+
+      <div class="grp">
+        <label class="grp__l" for="mFree">Votre message</label>
+        <p class="grp__h">Il s'insère dans le corps du courriel, entre l'introduction et la signature.</p>
+        <textarea id="mFree" rows="4" maxlength="400"
+          placeholder="Exemple&nbsp;: la pièce nécessaire a été commandée, l'intervention est prévue sous trois semaines."></textarea>
+        <p class="jcount" id="mCount">0 / 400</p>
+      </div>
+
+      <div class="grp">
+        <p class="grp__l">Aperçu du message reçu</p>
+        <pre class="mprev" id="mPrev" aria-live="polite"></pre>
+      </div>
+
+      <p class="mwarn" id="mRecent" hidden>
+        <svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>
+        <span>Un courriel a déjà été adressé à cet usager il y a moins de dix minutes.</span>
+      </p>
+    </div>
+
+    <div class="dlg__foot">
+      <p class="dlg__n">Envoi différé de <b id="mDelay">60</b> s, annulable depuis le journal.</p>
+      <button type="submit" value="cancel" class="btn btn--ghost">Annuler</button>
+      <button type="submit" value="ok" class="btn btn--primary" id="mGo" disabled>Envoyer</button>
+    </div>
+
+  </form>
+</dialog>
+
+<!-- ══════════════ Fenêtre d'export ══════════════ -->
+<dialog id="xDlg" class="dlg" aria-labelledby="xTitle">
+  <form method="dialog" class="dlg__in">
+
+    <div class="dlg__top">
+      <h2 id="xTitle">Exporter les signalements</h2>
+      <button type="submit" value="cancel" class="icbtn" aria-label="Fermer la fenêtre">
+        <svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>
+      </button>
+    </div>
+
+    <div class="dlg__b dlg__b--2col">
+
+     <div class="col">
+      <fieldset class="grp">
+        <legend class="grp__l">Période</legend>
+        <div class="radios" id="xPeriod">
+          <label><input type="radio" name="per" value="all" checked><span>Depuis le début</span></label>
+          <label><input type="radio" name="per" value="d30"><span>30 derniers jours</span></label>
+          <label><input type="radio" name="per" value="month"><span>Mois en cours</span></label>
+          <label><input type="radio" name="per" value="last"><span>Mois dernier</span></label>
+          <label><input type="radio" name="per" value="quarter"><span>Trimestre en cours</span></label>
+          <label><input type="radio" name="per" value="custom"><span>Personnalisé</span></label>
+        </div>
+        <div class="range" id="xCustom" hidden>
+          <span><label for="xFrom">Du</label><input type="date" id="xFrom"></span>
+          <span><label for="xTo">au</label><input type="date" id="xTo"></span>
+        </div>
+      </fieldset>
+
+      <fieldset class="grp">
+        <legend class="grp__l">Date de référence</legend>
+        <p class="grp__h">Sur quelle date appliquer la période choisie.</p>
+        <div class="radios">
+          <label><input type="radio" name="ref" value="date" checked><span>Date de dépôt</span></label>
+          <label><input type="radio" name="ref" value="done"><span>Date de résolution</span></label>
+        </div>
+        <p class="grp__h" id="xRefNote" hidden>
+          Seuls les signalements résolus figureront dans l'export.
+        </p>
+      </fieldset>
+     </div>
+
+     <div class="col">
+      <fieldset class="grp">
+        <legend class="grp__l">Catégories</legend>
+        <button type="button" class="lnk" data-all="cat">Tout décocher</button>
+        <div class="checks" id="xCats"></div>
+      </fieldset>
+
+      <fieldset class="grp">
+        <legend class="grp__l">Statuts</legend>
+        <button type="button" class="lnk" data-all="st">Tout décocher</button>
+        <div class="checks" id="xSts"></div>
+      </fieldset>
+
+      <fieldset class="grp">
+        <legend class="grp__l">Options</legend>
+        <div class="checks checks--one">
+          <label id="xLateLbl">
+            <input type="checkbox" id="xLate">
+            Limiter aux dossiers en retard
+          </label>
+          <label>
+            <input type="checkbox" id="xDgr">
+            Limiter aux signalements avec danger
+          </label>
+        </div>
+        <p class="grp__h" id="xLateNote" hidden>
+          Indisponible sur la date de résolution&nbsp;: un dossier en retard
+          n'est, par définition, pas encore résolu.
+        </p>
+      </fieldset>
+     </div>
+
+    </div>
+
+    <div class="dlg__foot">
+      <p class="dlg__n" id="xCount" role="status" aria-live="polite"></p>
+      <button type="submit" value="cancel" class="btn btn--ghost">Annuler</button>
+      <button type="submit" value="ok" class="btn btn--primary" id="xGo">Exporter</button>
+    </div>
+
+  </form>
+</dialog>
+
+<!-- ══════════════ Gabarit d'impression du rapport ══════════════ -->
+<div id="report" class="report" hidden aria-hidden="true"></div>
+
+<script src="app.js" defer></script>
+</body>
+</html>

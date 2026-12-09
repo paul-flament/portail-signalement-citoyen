@@ -1,0 +1,20 @@
+# Configuration locale : commune réelle, logo officiel.
+# Ces fichiers restent sur le poste et ne sont jamais publiés.
+config.local.js
+logo-local.*
+
+# Systèmes d'exploitation
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Éditeurs
+.vscode/
+.idea/
+*.swp
+*~
+
+# Archives et fichiers temporaires
+*.zip
+*.log
+*.tmp
